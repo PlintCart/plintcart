@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
+import { auth } from '@/lib/firebase';
 
 export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
@@ -47,10 +48,19 @@ export default function AcceptInvitation() {
     setLoading(true);
     try {
       // Create account
-      const newUser = await signUp(email, password);
+      await signUp(email, password);
+
+      // Wait a moment for Firebase auth to complete and get the current user
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // Get the current authenticated user from Firebase
+      const currentUser = auth.currentUser;
+      if (!currentUser) {
+        throw new Error('Failed to get authenticated user after signup');
+      }
 
       // Validate invitation token and set role
-      if (token && newUser) {
+      if (token) {
         // Validate token and get invitation details
         const response = await fetch('/.netlify/functions/validate-invitation', {
           method: 'POST',
@@ -59,7 +69,7 @@ export default function AcceptInvitation() {
           },
           body: JSON.stringify({ 
             token,
-            userId: newUser.uid || newUser.id
+            userId: currentUser.uid
           })
         });
 

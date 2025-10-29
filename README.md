@@ -1,8 +1,12 @@
-# plint - Universal Business Ordering Platform
+# plint - Onchain Business Ordering Platform
+
+## 🎯 Built for Base Batches Builder Track
+
+**plint** brings any business onchain with Smart Wallet payments, onchain escrow, and 0.5% fees on Base.
 
 ## About plint
 
-plint is a comprehensive business management platform that allows any business owner to create and manage their online ordering system with a beautiful, minimal WhatsApp-inspired interface.
+plint is a comprehensive business management platform that allows any business owner to create and manage their online ordering system with blockchain-powered payments and a beautiful, minimal WhatsApp-inspired interface.
 
 ### 🏪 Core Purpose
 Enable any business to create an online presence and manage orders efficiently through a clean, customizable platform with direct WhatsApp integration.
@@ -20,6 +24,20 @@ Enable any business to create an online presence and manage orders efficiently t
 - 🎨 **Services**: Beauty salons, cleaning, tutoring, consulting
 - 🏠 **Local Businesses**: Hardware stores, bookshops, gift shops
 - 📱 **Digital Products**: Software, downloads, courses, subscriptions
+
+### ⚡ Base Blockchain Features
+- 🔐 **Coinbase Smart Wallet** - One-click onchain payments
+- 📝 **Smart Contract Escrow** - Trustless order management
+- 🔗 **Basenames Support** - .base.eth naming ready
+- 💰 **0.5% Platform Fee** - 10x cheaper than traditional processors
+- ⚡ **Instant Settlement** - No 2-7 day delays
+- 🌍 **Global Access** - Anyone with a wallet can transact
+
+### 🚀 Quick Start for Base Batches
+
+See **[QUICKSTART_BASE.md](./QUICKSTART_BASE.md)** for 5-minute setup guide!
+
+For full submission details: **[BASE_BATCHES_README.md](./BASE_BATCHES_README.md)**
 
 ## How can I edit this code?
 
@@ -63,11 +81,22 @@ npm run dev
 
 This project is built with:
 
+**Frontend:**
 - Vite
 - TypeScript
 - React
 - shadcn-ui
 - Tailwind CSS
+
+**Blockchain (Base):**
+- OnchainKit (Coinbase's Base toolkit)
+- wagmi + viem (Ethereum interactions)
+- Coinbase Smart Wallet
+- Solidity ^0.8.20
+
+**Backend:**
+- Firebase (Firestore, Auth, Storage)
+- Netlify Functions
 
 ## How can I deploy this project?
 

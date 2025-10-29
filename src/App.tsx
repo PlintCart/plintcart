@@ -33,6 +33,7 @@ const OrderSuccess = lazy(() => import("./pages/OrderSuccess"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
 const PaymentCancelled = lazy(() => import("./pages/PaymentCancelled"));
 const PaymentPage = lazy(() => import("./pages/PaymentPage"));
+const OnchainDemo = lazy(() => import("./pages/OnchainDemo"));
 
 // Admin pages - ultra lazy loading with prefetch hints
 const AdminDashboard = lazy(() => 
@@ -133,6 +134,7 @@ const App = () => {
                 <Route path="/" element={<Index />} />
                 <Route path="/auth" element={<Auth />} />
                 <Route path="/support" element={<Support />} />
+                <Route path="/onchain" element={<OnchainDemo />} />
                 <Route path="/stores" element={
                   <Suspense fallback={null}>
                     <MerchantDirectory />
