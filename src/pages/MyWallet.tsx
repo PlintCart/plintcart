@@ -11,17 +11,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useWalletData } from "@/hooks/useWalletData";
-import { Wallet, CreditCard, Smartphone, DollarSign, Settings, ArrowUpRight, ArrowDownLeft, Plus, Send, Download, CheckCircle, XCircle, RefreshCw, TrendingUp } from "lucide-react";
+import { Wallet, CreditCard, Smartphone, DollarSign, Settings, ArrowUpRight, ArrowDownLeft, Plus, Send, Download, CheckCircle, XCircle, RefreshCw, TrendingUp, Zap } from "lucide-react";
+import { useAccount } from 'wagmi';
+import { SmartWallet } from '@/components/SmartWallet';
 import { useState } from "react";
 import { toast } from "sonner";
 
 export default function MyWallet() {
   const { settings, isLoading, updateSettings, saveAllSettings } = useSettings();
   const { transactions, stats, loading, error, refreshData, getRecentTransactions, getWeeklyTrend } = useWalletData();
+  const { address, isConnected } = useAccount();
   const [isSaving, setIsSaving] = useState(false);
   const [mpesaDialogOpen, setMpesaDialogOpen] = useState(false);
   const [paymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [generalDialogOpen, setGeneralDialogOpen] = useState(false);
+  const [cryptoDialogOpen, setCryptoDialogOpen] = useState(false);
 
   // Helper functions
   const formatCurrency = (amount: number) => {
@@ -124,40 +128,51 @@ export default function MyWallet() {
 
         {/* Wallet Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Base Wallet - Coming Soon */}
-          <Card className="border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100/50 opacity-60">
+          {/* Base Wallet - Crypto Payments */}
+          <Card className="border-blue-200 bg-gradient-to-br from-blue-50 to-blue-100/50 cursor-pointer hover:shadow-md transition-shadow" onClick={() => setCryptoDialogOpen(true)}>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 bg-gray-400 rounded-full flex items-center justify-center">
-                    <DollarSign className="w-4 h-4 text-white" />
+                  <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                    <Zap className="w-4 h-4 text-white" />
                   </div>
                   <div>
-                    <CardTitle className="text-lg text-gray-500">Base Wallet</CardTitle>
-                    <p className="text-sm text-muted-foreground">USD</p>
+                    <CardTitle className="text-lg">Base Wallet</CardTitle>
+                    <p className="text-sm text-muted-foreground">Crypto Payments</p>
                   </div>
                 </div>
-                <Badge variant="outline" className="text-gray-500 border-gray-300">
-                  Coming Soon
+                <Badge variant={isConnected ? "default" : "outline"} className={isConnected ? "bg-blue-600" : ""}>
+                  {isConnected ? "Connected" : "Not Connected"}
                 </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm text-muted-foreground">Available Balance</p>
-                <p className="text-2xl font-bold text-gray-400">
-                  USD 0.00
+                <p className="text-sm text-muted-foreground">Wallet Address</p>
+                <p className="text-sm font-mono font-medium text-blue-700">
+                  {isConnected ? `${address?.slice(0, 6)}...${address?.slice(-4)}` : 'Not connected'}
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <Button size="sm" disabled className="bg-gray-300">
-                  <Plus className="w-4 h-4 mr-1" />
-                  Deposit
-                </Button>
-                <Button size="sm" variant="outline" disabled className="border-gray-300 text-gray-400">
-                  <Download className="w-4 h-4 mr-1" />
-                  Withdraw
-                </Button>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {isConnected ? 
+                      <CheckCircle className="w-4 h-4 text-blue-600" /> : 
+                      <XCircle className="w-4 h-4 text-gray-400" />
+                    }
+                    <span className="text-sm font-medium">Crypto Payments (ETH)</span>
+                  </div>
+                  <span className={`text-sm ${isConnected ? 'text-blue-600' : 'text-gray-400'}`}>
+                    {isConnected ? 'Ready' : 'Setup Required'}
+                  </span>
+                </div>
+              </div>
+              <div className="pt-3 border-t">
+                {isConnected ? (
+                  <p className="text-xs text-blue-600 font-medium">✅ Base Sepolia • Click to manage</p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">Click to connect wallet & enable crypto</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -514,15 +529,96 @@ export default function MyWallet() {
             </DialogContent>
           </Dialog>
 
-          <Card className="p-4 opacity-50 bg-gray-50 border-gray-200">
-            <div className="flex flex-col items-center text-center space-y-2">
-              <div className="w-12 h-12 bg-gray-400 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-6 h-6 text-white" />
+          <Dialog open={cryptoDialogOpen} onOpenChange={setCryptoDialogOpen}>
+            <DialogTrigger asChild>
+              <Card className="p-4 hover:shadow-md transition-shadow cursor-pointer bg-blue-50 border-blue-200">
+                <div className="flex flex-col items-center text-center space-y-2">
+                  <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <Zap className="w-6 h-6 text-white" />
+                  </div>
+                  <h3 className="font-medium text-blue-700">Crypto Setup</h3>
+                </div>
+              </Card>
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Crypto Payment Configuration</DialogTitle>
+                <DialogDescription>
+                  Connect your wallet to accept ETH payments on Base blockchain
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                {!isConnected ? (
+                  <div className="text-center py-6 space-y-4">
+                    <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto">
+                      <Zap className="w-8 h-8 text-blue-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-lg mb-2">Connect Your Wallet</h3>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        Connect your Web3 wallet to start accepting crypto payments
+                      </p>
+                      <SmartWallet />
+                    </div>
+                    <div className="pt-4 border-t text-left space-y-2">
+                      <p className="text-sm font-medium">Benefits:</p>
+                      <ul className="text-xs text-muted-foreground space-y-1">
+                        <li>✅ 0.5% platform fee (vs 2-3% traditional)</li>
+                        <li>✅ Instant settlement - No waiting days</li>
+                        <li>✅ Trustless escrow - Smart contract protected</li>
+                        <li>✅ Transparent - View on blockchain explorer</li>
+                        <li>✅ Global access - Anyone with a wallet</li>
+                      </ul>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                      <div className="flex items-center gap-3 mb-3">
+                        <CheckCircle className="w-5 h-5 text-blue-600" />
+                        <h4 className="font-semibold text-blue-900">Wallet Connected!</h4>
+                      </div>
+                      <div className="space-y-2 text-sm">
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Address:</span>
+                          <span className="font-mono font-medium">{address?.slice(0, 6)}...{address?.slice(-4)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Network:</span>
+                          <Badge variant="outline" className="bg-blue-100">Base Sepolia</Badge>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Status:</span>
+                          <Badge className="bg-green-600">Ready to Accept Payments</Badge>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <h4 className="font-medium">How It Works:</h4>
+                      <div className="space-y-2 text-sm text-muted-foreground">
+                        <p>1️⃣ Customer selects "Pay with Crypto" at checkout</p>
+                        <p>2️⃣ They connect their wallet and approve transaction</p>
+                        <p>3️⃣ Smart contract holds funds in escrow</p>
+                        <p>4️⃣ You confirm order and complete delivery</p>
+                        <p>5️⃣ Funds released to you automatically</p>
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                      <p className="text-xs text-amber-800">
+                        <strong>Note:</strong> Customers will now see "Pay with Crypto" as a payment option at checkout. Make sure your contract address is configured in settings.
+                      </p>
+                    </div>
+
+                    <Button onClick={() => setCryptoDialogOpen(false)} className="w-full">
+                      Done
+                    </Button>
+                  </div>
+                )}
               </div>
-              <h3 className="font-medium text-gray-500">Base Wallet</h3>
-              <p className="text-xs text-gray-400">Coming Soon</p>
-            </div>
-          </Card>
+            </DialogContent>
+          </Dialog>
 
           <Dialog open={generalDialogOpen} onOpenChange={setGeneralDialogOpen}>
             <DialogTrigger asChild>

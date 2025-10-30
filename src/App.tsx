@@ -11,6 +11,7 @@ import { NetworkStatus } from "@/components/NetworkStatus";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { FastLoadingSpinner } from "@/components/FastLoadingSpinner";
 import { clearAllFirebaseCache } from "@/utils/clearCache";
+import { BaseProvider } from "@/components/BaseProvider";
 
 
 // Critical routes - load immediately
@@ -117,18 +118,19 @@ const App = () => {
   return (
     <ErrorBoundary>
       {/* Performance monitor removed for faster loading */}
-      <BrowserRouter
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true,
-        }}
-      >
-        <AuthProvider>
-          <SettingsProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <Suspense fallback={null}>
+      <BaseProvider>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
+          <AuthProvider>
+            <SettingsProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <Suspense fallback={null}>
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<Index />} />
@@ -252,6 +254,7 @@ const App = () => {
           </SettingsProvider>
         </AuthProvider>
       </BrowserRouter>
+      </BaseProvider>
       <NetworkStatus />
     </ErrorBoundary>
   );

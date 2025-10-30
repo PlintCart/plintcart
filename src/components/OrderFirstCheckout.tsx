@@ -29,6 +29,7 @@ import { Product } from '@/types/product';
 import { MpesaService } from '@/services/MpesaService';
 import { getCurrencySymbol } from '@/lib/utils';
 import { toast } from 'sonner';
+import { CryptoPayment } from '@/components/CryptoPayment';
 
 interface OrderFirstCheckoutProps {
   product: Product;
@@ -48,7 +49,7 @@ interface CustomerInfo {
 interface OrderStatus {
   orderId: string | null;
   status: 'creating' | 'created' | 'pending_payment' | 'payment_initiated' | 'payment_completed' | 'payment_failed' | 'confirmed' | 'cancelled';
-  paymentMethod: 'mpesa' | 'cod' | null;
+  paymentMethod: 'mpesa' | 'cod' | 'crypto' | null;
   paymentResult?: any;
   accountNumber?: string;
   transactionId?: string;
@@ -408,7 +409,7 @@ export function OrderFirstCheckout({
   }, [orderStatus.orderId]);
 
   // Step 2: Process payment based on method chosen - Enhanced with STK Push
-  const processPayment = async (method: 'mpesa' | 'cod') => {
+  const processPayment = async (method: 'mpesa' | 'cod' | 'crypto') => {
     if (!orderStatus.orderId) return;
 
     setIsProcessing(true);
@@ -422,11 +423,15 @@ export function OrderFirstCheckout({
       // Update order with payment method
       await updateDoc(doc(db, 'orders', orderStatus.orderId), {
         paymentMethod: method,
-        paymentStatus: method === 'mpesa' ? 'initiating_stk' : 'cod_confirmed',
+        paymentStatus: method === 'mpesa' ? 'initiating_stk' : method === 'crypto' ? 'crypto_pending' : 'cod_confirmed',
         updatedAt: new Date()
       });
 
-      if (method === 'mpesa' && mpesaSettings.enableMpesa) {
+      if (method === 'crypto') {
+        // Crypto payment - handled by CryptoPayment component
+        setIsProcessing(false);
+        return; // CryptoPayment component will take over
+      } else if (method === 'mpesa' && mpesaSettings.enableMpesa) {
         // Process M-Pesa payment using enhanced MpesaService
         try {
           // Validate M-Pesa number first
@@ -976,11 +981,55 @@ ${paymentMethod === 'cod' ? 'Cash on Delivery' : 'Paid via M-Pesa'}`;
                     </div>
                   </div>
                 </Button>
+
+                {/* Crypto Payment Option - Base Blockchain */}
+                <Button
+                  onClick={() => processPayment('crypto')}
+                  disabled={isProcessing}
+                  className="w-full justify-start h-auto p-3 sm:p-4 text-left border-blue-200 dark:border-blue-800"
+                  variant="outline"
+                >
+                  <div className="flex items-center w-full">
+                    <Truck className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
+                    <div className="flex-1 min-w-0 mr-2">
+                      <p className="font-medium text-sm sm:text-base">Pay with Crypto</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
+                        ETH on Base - 0.5% fee, instant settlement
+                      </p>
+                      <p className="text-xs text-muted-foreground sm:hidden">
+                        Base Network (ETH)
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="text-xs px-1.5 py-0.5 sm:px-2.5 sm:py-0.5 flex-shrink-0 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200">
+                      <span className="hidden sm:inline">Base ⚡</span>
+                      <span className="sm:hidden">⚡</span>
+                    </Badge>
+                  </div>
+                </Button>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+    );
+  }
+
+  // Crypto payment screen
+  if (orderStatus.status === 'payment_initiated' && orderStatus.paymentMethod === 'crypto') {
+    return (
+      <CryptoPayment
+        orderId={orderStatus.orderId!}
+        amount={total}
+        productName={product.name}
+        customerName={customerInfo.name}
+        onSuccess={() => {
+          setOrderStatus(prev => ({ ...prev, status: 'payment_completed' }));
+          onOrderComplete?.(orderStatus.orderId!);
+        }}
+        onCancel={() => {
+          setOrderStatus(prev => ({ ...prev, status: 'pending_payment', paymentMethod: null }));
+        }}
+      />
     );
   }
 

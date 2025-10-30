@@ -63,31 +63,58 @@ export function useWalletData() {
         const ordersQuery = query(
           collection(db, 'orders'),
           where('businessOwnerId', '==', user.uid),
-          orderBy('createdAt', 'desc'),
-          limit(50)
+          limit(100)
         );
 
         const ordersSnapshot = await getDocs(ordersQuery);
         const orderTransactions: PaymentTransaction[] = [];
 
         ordersSnapshot.forEach((doc) => {
-          const data = doc.data();
-          if (data.paymentStatus && data.paymentStatus !== 'unpaid') {
-            orderTransactions.push({
-              id: doc.id,
-              orderId: doc.id,
-              amount: data.total || 0,
-              currency: data.currency || 'KES',
-              paymentMethod: data.paymentMethod || 'mpesa',
-              status: mapPaymentStatus(data.paymentStatus, data.status),
-              customerName: data.customerName,
-              customerPhone: data.customerPhone,
-              mpesaReceiptNumber: data.mpesaReceiptNumber,
-              checkoutRequestId: data.checkoutRequestId,
-              createdAt: data.createdAt?.toDate() || new Date(),
-              updatedAt: data.updatedAt?.toDate() || new Date(),
-              description: `Order for ${data.items?.[0]?.name || 'Product'}`,
-            });
+          try {
+            const data = doc.data();
+            if (data.paymentStatus && data.paymentStatus !== 'unpaid') {
+              // Safely convert timestamps
+              let createdAt = new Date();
+              let updatedAt = new Date();
+              
+              try {
+                if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                  createdAt = data.createdAt.toDate();
+                } else if (data.createdAt instanceof Date) {
+                  createdAt = data.createdAt;
+                } else if (typeof data.createdAt === 'number') {
+                  createdAt = new Date(data.createdAt);
+                }
+                
+                if (data.updatedAt && typeof data.updatedAt.toDate === 'function') {
+                  updatedAt = data.updatedAt.toDate();
+                } else if (data.updatedAt instanceof Date) {
+                  updatedAt = data.updatedAt;
+                } else if (typeof data.updatedAt === 'number') {
+                  updatedAt = new Date(data.updatedAt);
+                }
+              } catch (dateError) {
+                console.warn(`Date conversion error for order ${doc.id}:`, dateError);
+              }
+              
+              orderTransactions.push({
+                id: doc.id,
+                orderId: doc.id,
+                amount: data.total || 0,
+                currency: data.currency || 'KES',
+                paymentMethod: data.paymentMethod || 'mpesa',
+                status: mapPaymentStatus(data.paymentStatus, data.status),
+                customerName: data.customerName,
+                customerPhone: data.customerPhone,
+                mpesaReceiptNumber: data.mpesaReceiptNumber,
+                checkoutRequestId: data.checkoutRequestId,
+                createdAt,
+                updatedAt,
+                description: `Order for ${data.items?.[0]?.name || 'Product'}`,
+              });
+            }
+          } catch (docError) {
+            console.warn(`Error processing order document ${doc.id}:`, docError);
           }
         });
 
@@ -122,8 +149,13 @@ export function useWalletData() {
           console.warn('Could not fetch payment records:', paymentError);
         }
 
-        setTransactions(orderTransactions);
-        calculateStats(orderTransactions);
+        // Sort transactions by date in memory (newest first)
+        const sortedTransactions = orderTransactions.sort((a, b) => 
+          b.createdAt.getTime() - a.createdAt.getTime()
+        );
+        
+        setTransactions(sortedTransactions);
+        calculateStats(sortedTransactions);
 
       } catch (err) {
         console.error('Error fetching wallet data:', err);
@@ -139,8 +171,7 @@ export function useWalletData() {
     const ordersListener = query(
       collection(db, 'orders'),
       where('businessOwnerId', '==', user.uid),
-      orderBy('createdAt', 'desc'),
-      limit(10)
+      limit(20)
     );
 
     const unsubscribe = onSnapshot(ordersListener, (snapshot) => {
@@ -276,36 +307,68 @@ export function useWalletData() {
       const ordersQuery = query(
         collection(db, 'orders'),
         where('businessOwnerId', '==', user.uid),
-        orderBy('createdAt', 'desc'),
-        limit(50)
+        limit(100)
       );
 
       const ordersSnapshot = await getDocs(ordersQuery);
       const orderTransactions: PaymentTransaction[] = [];
 
       ordersSnapshot.forEach((doc) => {
-        const data = doc.data();
-        if (data.paymentStatus && data.paymentStatus !== 'unpaid') {
-          orderTransactions.push({
-            id: doc.id,
-            orderId: doc.id,
-            amount: data.total || 0,
-            currency: data.currency || 'KES',
-            paymentMethod: data.paymentMethod || 'mpesa',
-            status: mapPaymentStatus(data.paymentStatus, data.status),
-            customerName: data.customerName,
-            customerPhone: data.customerPhone,
-            mpesaReceiptNumber: data.mpesaReceiptNumber,
-            checkoutRequestId: data.checkoutRequestId,
-            createdAt: data.createdAt?.toDate() || new Date(),
-            updatedAt: data.updatedAt?.toDate() || new Date(),
-            description: `Order for ${data.items?.[0]?.name || 'Product'}`,
-          });
+        try {
+          const data = doc.data();
+          if (data.paymentStatus && data.paymentStatus !== 'unpaid') {
+            // Safely convert timestamps
+            let createdAt = new Date();
+            let updatedAt = new Date();
+            
+            try {
+              if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                createdAt = data.createdAt.toDate();
+              } else if (data.createdAt instanceof Date) {
+                createdAt = data.createdAt;
+              } else if (typeof data.createdAt === 'number') {
+                createdAt = new Date(data.createdAt);
+              }
+              
+              if (data.updatedAt && typeof data.updatedAt.toDate === 'function') {
+                updatedAt = data.updatedAt.toDate();
+              } else if (data.updatedAt instanceof Date) {
+                updatedAt = data.updatedAt;
+              } else if (typeof data.updatedAt === 'number') {
+                updatedAt = new Date(data.updatedAt);
+              }
+            } catch (dateError) {
+              console.warn(`Date conversion error for order ${doc.id}:`, dateError);
+            }
+            
+            orderTransactions.push({
+              id: doc.id,
+              orderId: doc.id,
+              amount: data.total || 0,
+              currency: data.currency || 'KES',
+              paymentMethod: data.paymentMethod || 'mpesa',
+              status: mapPaymentStatus(data.paymentStatus, data.status),
+              customerName: data.customerName,
+              customerPhone: data.customerPhone,
+              mpesaReceiptNumber: data.mpesaReceiptNumber,
+              checkoutRequestId: data.checkoutRequestId,
+              createdAt,
+              updatedAt,
+              description: `Order for ${data.items?.[0]?.name || 'Product'}`,
+            });
+          }
+        } catch (docError) {
+          console.warn(`Error processing order document ${doc.id}:`, docError);
         }
       });
 
-      setTransactions(orderTransactions);
-      calculateStats(orderTransactions);
+      // Sort transactions by date in memory (newest first)
+      const sortedTransactions = orderTransactions.sort((a, b) => 
+        b.createdAt.getTime() - a.createdAt.getTime()
+      );
+      
+      setTransactions(sortedTransactions);
+      calculateStats(sortedTransactions);
     } catch (err) {
       console.error('Error refreshing wallet data:', err);
       setError('Failed to refresh data');
